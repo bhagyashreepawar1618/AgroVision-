@@ -157,3 +157,15 @@ __pycache__/
 
 # Disease detection dataset
 ML_Models/disease_detection/dataset/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Trained models (regenerate by running train.py)
+ML_Models/*/model/
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.h5
+*.safetensors
