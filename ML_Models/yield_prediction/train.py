@@ -16,8 +16,8 @@ X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size = 0.2, random_state = 42
 )
 
-num_features = X.select_dtypes(exclude = "str").columns
-cat_features = X.select_dtypes(include = "str").columns
+num_features = X.select_dtypes(exclude = 'str').columns
+cat_features = X.select_dtypes(include = 'str').columns
 
 preprocessor = ColumnTransformer(
     [
@@ -30,7 +30,14 @@ X_train_transformed = preprocessor.fit_transform(X_train)
 X_test_transformed = preprocessor.transform(X_test)
 print(X_train_transformed.shape, X_test_transformed.shape)
 
-model = RandomForestRegressor(random_state=42)
+model = RandomForestRegressor(
+    n_estimators=300,
+    min_samples_split=5,
+    max_features="sqrt",
+    max_depth=None,
+    criterion="squared_error",
+    random_state=42
+)
 model.fit(X_train_transformed, y_train)
 y_train_pred = model.predict(X_train_transformed)
 y_test_pred = model.predict(X_test_transformed)
@@ -48,3 +55,8 @@ print("Training set:")
 print(f"  MAE: {train_mae:.4f}, RMSE: {train_rmse:.4f}, R2: {train_r2:.4f}")
 print("Test set:")
 print(f"  MAE: {test_mae:.4f}, RMSE: {test_rmse:.4f}, R2: {test_r2:.4f}")
+
+# Save the model and preprocessor
+joblib.dump(model, "model/model.pkl")
+joblib.dump(preprocessor, "model/preprocessor.pkl")
+print("Model and preprocessor saved successfully.")
