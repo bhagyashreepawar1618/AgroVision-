@@ -16,34 +16,38 @@ FEATURE_COLUMNS = [
 ]
 
 #add input checks
-def get_valid_categories(preprocessor):
-    encoder = preprocessor.named_transformers_["OneHotEncoder"]
-    crops, seasons, states = encoder.categories_
-    return {"Crop": set(crops), "Season": set(seasons), "State": set(states)}
+def _normalize(text):
+    return " ".join(str(text).split()).lower()
 
-NUMERIC_COLUMNS = ["Annual_Rainfall", "Fertilizer_per_hectare", "Pesticide_per_hectare"]
+def get_category_lookup(preprocessor):
+    encoder = preprocessor.named_transformers_["OneHotEncoder"] #named_transformers_ allows us to access a fitted transformer using its name.
+    crops, seasons, states = encoder.categories_ #encoder.categories_ contains the categories learned by the encoder, in the same order as the categorical columns supplied to it.
+    return {
+        "Crop": {_normalize(c): c for c in crops},
+        "Season": {_normalize(s): s for s in seasons},
+        "State": {_normalize(s): s for s in states},
+    }
 
 def validate_input(input_data, preprocessor):
     missing = [col for col in FEATURE_COLUMNS if col not in input_data]
     if missing:
         raise ValueError(f"Missing fields: {missing}")
 
-    valid = get_valid_categories(preprocessor) #valid is a dictionary with three keys(crops, seasons, states), and each key holds a set of the allowed names.
-    for column, allowed in valid.items():
-        if input_data[column] not in allowed:
+    cleaned = dict(input_data)
+    lookup = get_category_lookup(preprocessor)
+    for column, mapping in lookup.items(): #column = "Crop" mapping = {"rice": "Rice", "wheat": "Wheat"}
+        key = _normalize(input_data[column]) #This normalizes the user's input.
+        if key not in mapping:
             raise ValueError(
-                f"Unknown {column}: '{input_data[column]}'. "
-                f"Must be one of: {sorted(allowed)}"
+                f"Unknown {column}: {input_data[column]!r}. "
+                f"Must be one of: {sorted(mapping.values())}"
             )
-    for column in NUMERIC_COLUMNS:
-        value = input_data[column]
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError(f"{column} must be a number, got {value!r}")
-        if math.isnan(value) or value < 0:
-            raise ValueError(f"{column} must be a non-negative number, got {value}")
-
+        cleaned[column] = mapping[key]
+        
+    return cleaned
+    
 def predict(input_data, model, preprocessor):
-    validate_input(input_data, preprocessor)
+    input_data = validate_input(input_data, preprocessor)
     df = pd.DataFrame([input_data], columns=FEATURE_COLUMNS)
     transformed = preprocessor.transform(df)
     prediction = model.predict(transformed)
