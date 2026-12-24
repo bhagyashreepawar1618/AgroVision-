@@ -1,24 +1,20 @@
-import pandas as pd
-import joblib
+from inference import load_model, predict
 
-#Load the saved model and preprocessor
-model = joblib.load("model.pkl")
-preprocessor = joblib.load("preprocessor.pkl")
+if __name__ == "__main__": #this block of code will only run if the script is executed directly, not when imported as a module.
+    model, preprocessor = load_model()
 
-sample = pd.DataFrame([{
-    "Temperature": 26,
-    "Humidity": 52,
-    "Moisture": 38,
-    "Soil Type": "Sandy",
-    "Crop Type": "Maize",
-    "Nitrogen": 37,
-    "Potassium": 0,
-    "Phosphorous": 0
-}])
+    samples = {
+        "high nitrogen, no P or K": {
+            "Temperature": 29, "Humidity": 57, "Moisture": 38,
+            "Soil Type": "Black", "Crop Type": "Sugarcane",
+            "Nitrogen": 38, "Potassium": 0, "Phosphorous": 0,
+        },
+        "high phosphorous, no K": {
+            "Temperature": 31, "Humidity": 60, "Moisture": 40,
+            "Soil Type": "red", "Crop Type": "cottonn",
+            "Nitrogen": 12, "Potassium": 0, "Phosphorous": 38,
+        },
+    }
 
-#Transform it the same way training data was transformed
-sample_processed = preprocessor.transform(sample)
-#Predict
-prediction = model.predict(sample_processed)
-
-print("Predicted Fertilizer:", prediction[0])
+    for name, sample in samples.items():
+        print(name, "->", predict(sample, model, preprocessor))
