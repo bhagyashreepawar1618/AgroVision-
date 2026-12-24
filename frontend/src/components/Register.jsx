@@ -1,7 +1,64 @@
 import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import axios from "axios";
 
 function Register() {
   const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+
+  const [formData, setFormData] = useState({
+    fullname: "",
+    username: "",
+    email: "",
+    password: "",
+    profile: null,
+  });
+
+  const handleChange = (e) => {
+    const { name, value, files } = e.target;
+
+    if (name === "profile") {
+      setFormData((prev) => ({
+        ...prev,
+        profile: files[0],
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    setLoading(true);
+
+    const data = new FormData();
+
+    data.append("fullname", formData.fullname);
+    data.append("username", formData.username);
+    data.append("email", formData.email);
+    data.append("password", formData.password);
+    data.append("profile", formData.profile);
+
+    try {
+      const res = await axios.post(
+        "http://localhost:5000/api/v1/users/register",
+        data,
+      );
+
+      console.log("response from backend is =", res.data);
+      alert("User registered successfully");
+      navigate("/dashboard");
+    } catch (e) {
+      console.log("Error occured while registration", e);
+      alert("Error occured");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div
@@ -24,7 +81,7 @@ function Register() {
           </p>
         </div>
 
-        <form className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Full Name */}
           <div>
             <label className="mb-2 block font-medium text-white">
@@ -32,6 +89,9 @@ function Register() {
             </label>
 
             <input
+              name="fullname"
+              value={formData.fullname}
+              onChange={handleChange}
               type="text"
               placeholder="Enter your full name"
               className="w-full rounded-xl border border-white/30 bg-white/20 px-5 py-3 text-white placeholder:text-gray-200 outline-none backdrop-blur-md transition focus:border-emerald-400"
@@ -45,6 +105,9 @@ function Register() {
             </label>
 
             <input
+              value={formData.username}
+              name="username"
+              onChange={handleChange}
               type="text"
               placeholder="Choose a username"
               className="w-full rounded-xl border border-white/30 bg-white/20 px-5 py-3 text-white placeholder:text-gray-200 outline-none backdrop-blur-md transition focus:border-emerald-400"
@@ -58,6 +121,9 @@ function Register() {
             </label>
 
             <input
+              value={formData.email}
+              name="email"
+              onChange={handleChange}
               type="email"
               placeholder="Enter your email"
               className="w-full rounded-xl border border-white/30 bg-white/20 px-5 py-3 text-white placeholder:text-gray-200 outline-none backdrop-blur-md transition focus:border-emerald-400"
@@ -71,6 +137,9 @@ function Register() {
             </label>
 
             <input
+              value={formData.password}
+              name="password"
+              onChange={handleChange}
               type="password"
               placeholder="Create a password"
               className="w-full rounded-xl border border-white/30 bg-white/20 px-5 py-3 text-white placeholder:text-gray-200 outline-none backdrop-blur-md transition focus:border-emerald-400"
@@ -84,6 +153,8 @@ function Register() {
             </label>
 
             <input
+              name="profile"
+              onChange={handleChange}
               type="file"
               accept="image/*"
               className="w-full cursor-pointer rounded-xl border border-white/30 bg-white/20 text-white file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-500 file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-emerald-600"
@@ -93,9 +164,42 @@ function Register() {
           {/* Register Button */}
           <button
             type="submit"
-            className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-green-600 py-3 text-lg font-semibold text-white shadow-xl transition duration-300 hover:scale-[1.03] hover:shadow-emerald-500/40"
+            disabled={loading}
+            className={`flex w-full items-center justify-center rounded-xl py-3 text-lg font-semibold text-white shadow-xl transition duration-300
+    ${
+      loading
+        ? "cursor-not-allowed bg-gray-500"
+        : "bg-gradient-to-r from-emerald-500 to-green-600 hover:scale-[1.03]"
+    }`}
           >
-            Create Account
+            {loading ? (
+              <>
+                <svg
+                  className="mr-2 h-5 w-5 animate-spin"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                  ></path>
+                </svg>
+                Creating Account...
+              </>
+            ) : (
+              "Create Account"
+            )}
           </button>
         </form>
 
